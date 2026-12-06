@@ -1,0 +1,12 @@
+{
+  "schemaVersion": 1,
+  "firmwareBranch": "release/2.00",
+  "firmwareCommit": "2bf2bda00900540c2a7f9efa0fad1f8eb3cca712",
+  "manifestBlob": "8553cdb49d19c3faac6f6564f96e72f3efc52594",
+  "gitLibraries": [
+    {
+      "url": "https://github.com/MicroControllerTeamProject/libraries",
+      "sha": "ac7416c11083ca5dc0c64a9fca6b36c8652e9618"
+    }
+  ]
+}
