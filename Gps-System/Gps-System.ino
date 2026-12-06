@@ -1,7 +1,7 @@
 // gps_system.ino
 /*
  Name:      gps_system.ino
- Created:   4/24/2026 12:45:48 PM
+ Created:   4/24/2026 12:45:48 PM By Luigi
  Author:    luigi
 */
 #include <Arduino.h>
@@ -122,21 +122,21 @@ void loop() {
 		disable_external_device_pins_for_sleep();
 		enter_deep_sleep(!GpsSystem_BL::get_if_sim_power_off_enabled());
 		restore_external_device_pins_after_sleep();
-        // INT0 stays attached briefly after a motion wake to observe later edges.
-        if (is_interrupt_triggered) {
-            const bool is_movement_confirmed = is_wake_movement_confirmed();
-            detach_wake_interrupt_if_attached();
-            if (!is_movement_confirmed) {
-                clear_wake_interrupt_state();
-                // Preserve the watchdog path if both wake sources fired.
-                if (!is_watchdog_triggered) {
-                    return;
-                }
-            }
-        }
-        else {
-            detach_wake_interrupt_if_attached();
-        }
+		// INT0 stays attached briefly after a motion wake to observe later edges.
+		if (is_interrupt_triggered) {
+			const bool is_movement_confirmed = is_wake_movement_confirmed();
+			detach_wake_interrupt_if_attached();
+			if (!is_movement_confirmed) {
+				clear_wake_interrupt_state();
+				// Preserve the watchdog path if both wake sources fired.
+				if (!is_watchdog_triggered) {
+					return;
+				}
+			}
+		}
+		else {
+			detach_wake_interrupt_if_attached();
+		}
 		if (is_interrupt_triggered) {
 #if _DEBUG_FOR_SERIAL && !_ON_MOCKING_TESTS
 			Serial.println(F("mcu sleep exit interrupt"));
@@ -214,35 +214,35 @@ void loop() {
 	delay(1000);
 }
 void on_int0_wake() {
-    is_interrupt_triggered = true;
-    if (wake_interrupt_edges < 255U) {
-        ++wake_interrupt_edges;
-    }
+	is_interrupt_triggered = true;
+	if (wake_interrupt_edges < 255U) {
+		++wake_interrupt_edges;
+	}
 }
 bool is_wake_movement_confirmed() {
-    // Ignore the wake edge itself. Count only later edges, across time slots.
-    noInterrupts();
-    wake_interrupt_edges = 0U;
-    interrupts();
+	// Ignore the wake edge itself. Count only later edges, across time slots.
+	noInterrupts();
+	wake_interrupt_edges = 0U;
+	interrupts();
 
-    uint8_t active_intervals_mask = 0U;
-    for (uint8_t interval = 0U; interval < GpsSystem_BL::movement_observation_intervals; ++interval) {
-        delay(GpsSystem_BL::movement_observation_interval_ms);
-        noInterrupts();
-        const uint8_t edges_in_interval = wake_interrupt_edges;
-        wake_interrupt_edges = 0U;
-        interrupts();
+	uint8_t active_intervals_mask = 0U;
+	for (uint8_t interval = 0U; interval < GpsSystem_BL::movement_observation_intervals; ++interval) {
+		delay(GpsSystem_BL::movement_observation_interval_ms);
+		noInterrupts();
+		const uint8_t edges_in_interval = wake_interrupt_edges;
+		wake_interrupt_edges = 0U;
+		interrupts();
 
-        if (edges_in_interval != 0U) {
-            active_intervals_mask |= static_cast<uint8_t>(1U << interval);
-        }
-    }
-    return GpsSystem_BL::is_movement_confirmed(active_intervals_mask);
+		if (edges_in_interval != 0U) {
+			active_intervals_mask |= static_cast<uint8_t>(1U << interval);
+		}
+	}
+	return GpsSystem_BL::is_movement_confirmed(active_intervals_mask);
 }
 void clear_wake_interrupt_state() {
-    is_interrupt_triggered = false;
-    wake_interrupt_edges = 0U;
-    EIFR = static_cast<uint8_t>(_BV(INTF0));
+	is_interrupt_triggered = false;
+	wake_interrupt_edges = 0U;
+	EIFR = static_cast<uint8_t>(_BV(INTF0));
 }
 void attach_wake_interrupt_if_enabled() {
 	if (!is_interrupt_management_enabled || is_wake_interrupt_attached) {
@@ -393,14 +393,22 @@ void run_sim_flow() {
 	}
 #endif
 
+	static bool is_first_call_pending = false;
+
 	if (is_first_sim_flow_run) {
 		sim_bl.delete_all_sms();
 		sim_bl.startSmsReception();
-		// if (GpsSystem_BL::get_if_interrupt_enabled()) {
-		sim_bl.call_phone_number();
-		// }
+		is_first_call_pending = true;
 		is_first_sim_flow_run = false;
 	}
+
+#if APP_SIM_ENABLE_PHONE_CALLS
+	if (is_first_call_pending) {
+		if (sim_bl.call_phone_number()) {
+			is_first_call_pending = false;
+		}
+	}
+#endif
 
 	char message_buffer[APP_PHONE_LOCAL_NUMBER_LENGTH + 2U];
 
