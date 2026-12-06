@@ -4,7 +4,7 @@
   "gitRepositories": [
     {
       "url": "https://github.com/MicroControllerTeamProject/libraries",
-      "ref": "ac7416c11083ca5dc0c64a9fca6b36c8652e9618",
+      "ref": "9b49e30318fe24276af9b7dbf6e2444730dd69cc",
       "layout": "collection",
       "subdirectory": ""
     }
