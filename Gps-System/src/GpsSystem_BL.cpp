@@ -47,7 +47,7 @@ bool GpsSystem_BL::read_and_log_coordinates(GpsConnectionStatus& out_status) {
 	   Serial.println(longitude, 6);*/
 	return true;
 }
-void GpsSystem_BL::call_phone_number() {
+bool GpsSystem_BL::call_phone_number() {
 	char number[sizeof(APP_PHONE_NUMBER)] = {};
 	load_phone_number_from_eeprom_with_prefix(number);
 
@@ -57,8 +57,11 @@ void GpsSystem_BL::call_phone_number() {
 #endif
 #if APP_SIM_ENABLE_PHONE_CALLS
 	sim_repository_->listen();
-	sim_repository_->call(number);
+	bool result = sim_repository_->call(number);
 	sim_repository_->delay(20000UL);
+	return result;
+#else
+	return false;
 #endif
 }
 void GpsSystem_BL::send_sms(const GpsSmsData& gps_sms_data) {
