@@ -1,0 +1,12 @@
+{
+  "schemaVersion": 1,
+  "firmwareBranch": "release/remove_test_comment",
+  "firmwareCommit": "4ada85564bf90c6af577b616f3b1609b515a258b",
+  "manifestBlob": "1fc1ad0e04af9d587cc0c79d0adf46881c567d3c",
+  "gitLibraries": [
+    {
+      "url": "https://github.com/MicroControllerTeamProject/libraries",
+      "sha": "9b49e30318fe24276af9b7dbf6e2444730dd69cc"
+    }
+  ]
+}
