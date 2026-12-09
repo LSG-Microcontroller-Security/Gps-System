@@ -10,6 +10,7 @@ on:
 
 permissions:
   contents: read
+  pull-requests: write
 
 jobs:
   validate-source-branch:
@@ -55,3 +56,55 @@ jobs:
           esac
 
           echo "Allowed pull request: $SOURCE_BRANCH -> $TARGET_BRANCH"
+
+      - name: Add Jira keys to release PR title
+        if: ${{ startsWith(github.head_ref, 'release/') && (github.base_ref == 'main' || github.base_ref == 'master') }}
+        continue-on-error: true
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          python3 - <<'PY'
+          import json
+          import os
+          import re
+          import subprocess
+
+
+          def api(*args):
+              return subprocess.check_output(['gh', 'api', *args], text=True)
+
+
+          repo = os.environ['GITHUB_REPOSITORY']
+          endpoint = f"repos/{repo}/pulls/{os.environ['PR_NUMBER']}"
+          pr = json.loads(api(endpoint))
+          if (pr['state'] != 'open' or pr['base']['ref'] not in ('main', 'master')
+                  or not pr['head']['ref'].startswith('release/')
+                  or pr['head']['repo']['full_name'] != repo):
+              raise SystemExit(0)
+
+          base = pr['base']['sha']
+          head = pr['head']['sha']
+          messages = api(f'repos/{repo}/compare/{base}...{head}?per_page=100',
+                         '--paginate', '--jq', '.commits[].commit.message')
+          pattern = r'(?<![A-Za-z0-9])[A-Z][A-Z0-9]*-[1-9][0-9]*(?![A-Za-z0-9])'
+          keys = list(dict.fromkeys(re.findall(pattern, messages)))
+          if not keys:
+              raise SystemExit(0)
+
+          # Read the current title again to preserve edits made while listing commits.
+          current = json.loads(api(endpoint))
+          if (current['state'] != 'open' or current['base']['sha'] != base
+                  or current['head']['sha'] != head
+                  or current['base']['ref'] != pr['base']['ref']
+                  or current['head']['ref'] != pr['head']['ref']):
+              raise SystemExit(0)
+          existing = set(re.findall(pattern, current['title']))
+          missing = [key for key in keys if key not in existing]
+          if missing:
+              separator = ' ' if existing else ' – '
+              title = ' '.join(missing) + separator + current['title']
+              api(endpoint, '--method', 'PATCH', '-f', f'title={title}')
+              print('Jira keys added to release PR title.')
+          PY
