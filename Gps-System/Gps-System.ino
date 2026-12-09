@@ -1,7 +1,7 @@
 // gps_system.ino
 /*
  Name:      gps_system.ino
- Created:   4/24/2026 12:45:48 PM By Luigi
+ Created:   4/24/2026 12:45:48 PM By Luigi - modifica di test
  Author:    luigi
 */
 #include <Arduino.h>
